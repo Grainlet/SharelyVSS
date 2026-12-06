@@ -11,6 +11,7 @@ html {
 
 body {
   margin: 0;
+  cursor: url('/src/assets/pointer.png'), auto;
   min-height: 100vh;
   min-height: 100dvh;
   background: var(--bg);
