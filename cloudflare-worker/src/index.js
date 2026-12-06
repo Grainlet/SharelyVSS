@@ -121,7 +121,7 @@ export class SignalingHub extends DurableObject {
       });
     }
 
-    const pair = new WebSocketPair();
+    const pair = new globalThis.WebSocketPair();
     const client = pair[0];
     const server = pair[1];
 
