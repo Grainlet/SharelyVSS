@@ -5,13 +5,19 @@ const MAX_PAYLOAD = 16 * 1024;
 const MAX_MESSAGES = 60;
 const RATE_WINDOW = 60 * 1000;
 
+function log(event, details = {}) {
+  console.log(`[SharelyVSS] ${event}`, details);
+}
+
 function send(socket, payload) {
   try {
     if (socket.readyState === 1) {
       socket.send(JSON.stringify(payload));
     }
-  } catch {
-    // Socket may have disconnected.
+  } catch (error) {
+    log("Socket send failed", {
+      message: error?.message,
+    });
   }
 }
 
@@ -27,6 +33,15 @@ function generateRoomId() {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const origin = request.headers.get("Origin");
+    const upgrade = request.headers.get("Upgrade");
+
+    log("Incoming request", {
+      method: request.method,
+      pathname: url.pathname,
+      origin,
+      upgrade,
+    });
 
     if (url.pathname !== "/ws") {
       return new Response("SharelyVSS signaling server", {
@@ -34,45 +49,69 @@ export default {
       });
     }
 
-    const origin = request.headers.get("Origin");
-
-    const allowedOrigins = (
-      env.ALLOWED_ORIGINS || ""
-    )
+    const allowedOrigins = (env.ALLOWED_ORIGINS || "")
       .split(",")
-      .map((value) => value.trim());
+      .map((value) => value.trim())
+      .filter(Boolean);
 
     if (!origin || !allowedOrigins.includes(origin)) {
+      log("Origin rejected", {
+        origin,
+        allowedOrigins,
+      });
+
       return new Response("Origin not allowed", {
         status: 403,
       });
     }
 
-    if (
-      request.headers.get("Upgrade")?.toLowerCase() !==
-      "websocket"
-    ) {
+    if (upgrade?.toLowerCase() !== "websocket") {
+      log("WebSocket upgrade missing", { upgrade });
+
       return new Response("WebSocket upgrade required", {
         status: 426,
       });
     }
 
-    const id = env.SIGNALING_HUB.idFromName(
-      "sharelyvss-global"
-    );
+    try {
+      const id = env.SIGNALING_HUB.idFromName(
+        "sharelyvss-global"
+      );
 
-    const hub = env.SIGNALING_HUB.get(id);
+      const hub = env.SIGNALING_HUB.get(id);
+      const response = await hub.fetch(request);
 
-    return hub.fetch(request);
+      log("Durable Object response", {
+        status: response.status,
+        hasWebSocket: Boolean(response.webSocket),
+      });
+
+      return response;
+    } catch (error) {
+      log("Durable Object forwarding failed", {
+        message: error?.message,
+        stack: error?.stack,
+      });
+
+      return new Response("Signaling server error", {
+        status: 500,
+      });
+    }
   },
 };
 
 export class SignalingHub extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.ctx = ctx;
+    this.env = env;
   }
 
   async fetch(request) {
+    log("Durable Object received WebSocket request", {
+      upgrade: request.headers.get("Upgrade"),
+    });
+
     if (
       request.headers.get("Upgrade")?.toLowerCase() !==
       "websocket"
@@ -83,7 +122,6 @@ export class SignalingHub extends DurableObject {
     }
 
     const pair = new WebSocketPair();
-
     const client = pair[0];
     const server = pair[1];
 
@@ -96,6 +134,8 @@ export class SignalingHub extends DurableObject {
       rateStartedAt: Date.now(),
       rateCount: 0,
     });
+
+    log("WebSocket accepted");
 
     return new Response(null, {
       status: 101,
@@ -121,9 +161,7 @@ export class SignalingHub extends DurableObject {
   }
 
   getRoomSockets(roomId) {
-    const sockets = this.getSockets();
-
-    return sockets.filter((socket) => {
+    return this.getSockets().filter((socket) => {
       return this.getAttachment(socket).roomId === roomId;
     });
   }
@@ -141,9 +179,7 @@ export class SignalingHub extends DurableObject {
       return this.getAttachment(socket).role === "receiver";
     });
 
-    if (!sender) {
-      return null;
-    }
+    if (!sender) return null;
 
     const senderState = this.getAttachment(sender);
 
@@ -200,7 +236,7 @@ export class SignalingHub extends DurableObject {
       try {
         socket.close(1000, "Room expired");
       } catch {
-        // Already disconnected.
+        // Socket may already be disconnected.
       }
     }
 
@@ -246,7 +282,6 @@ export class SignalingHub extends DurableObject {
         type: "error",
         code: "NOT_IN_ROOM",
       });
-
       return;
     }
 
@@ -260,7 +295,6 @@ export class SignalingHub extends DurableObject {
         type: "error",
         code: "PEER_NOT_CONNECTED",
       });
-
       return;
     }
 
@@ -269,10 +303,8 @@ export class SignalingHub extends DurableObject {
 
   async webSocketMessage(socket, raw) {
     const now = Date.now();
-
     let state = this.getAttachment(socket);
 
-    // Rate limiting
     if (
       !state.rateStartedAt ||
       now - state.rateStartedAt >= RATE_WINDOW
@@ -282,7 +314,6 @@ export class SignalingHub extends DurableObject {
     }
 
     state.rateCount += 1;
-
     socket.serializeAttachment(state);
 
     if (state.rateCount > MAX_MESSAGES) {
@@ -295,7 +326,6 @@ export class SignalingHub extends DurableObject {
       return;
     }
 
-    // Parse message
     let rawText;
 
     try {
@@ -321,7 +351,6 @@ export class SignalingHub extends DurableObject {
         type: "error",
         code: "INVALID_JSON",
       });
-
       return;
     }
 
@@ -334,7 +363,6 @@ export class SignalingHub extends DurableObject {
         type: "error",
         code: "INVALID_JSON",
       });
-
       return;
     }
 
@@ -348,9 +376,12 @@ export class SignalingHub extends DurableObject {
         type: "error",
         code: "INVALID_MESSAGE",
       });
-
       return;
     }
+
+    log("Message received", {
+      type: message.type,
+    });
 
     state = this.getAttachment(socket);
 
@@ -361,7 +392,6 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "ALREADY_IN_ROOM",
           });
-
           return;
         }
 
@@ -382,6 +412,7 @@ export class SignalingHub extends DurableObject {
           expiresAt,
         });
 
+        log("Room created", { roomId });
         break;
       }
 
@@ -391,7 +422,6 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "ALREADY_IN_ROOM",
           });
-
           return;
         }
 
@@ -403,7 +433,6 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "INVALID_ROOM_ID",
           });
-
           return;
         }
 
@@ -416,7 +445,6 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "ROOM_NOT_FOUND",
           });
-
           return;
         }
 
@@ -425,7 +453,6 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "SENDER_DISCONNECTED",
           });
-
           return;
         }
 
@@ -434,7 +461,6 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "ROOM_FULL",
           });
-
           return;
         }
 
@@ -453,6 +479,10 @@ export class SignalingHub extends DurableObject {
           type: "peer-joined",
         });
 
+        log("Room joined", {
+          roomId: message.roomId,
+        });
+
         break;
       }
 
@@ -466,7 +496,6 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "ROOM_NOT_FOUND",
           });
-
           return;
         }
 
@@ -479,7 +508,6 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "INVALID_PUBLIC_KEY",
           });
-
           return;
         }
 
@@ -497,7 +525,6 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "ROOM_NOT_FOUND",
           });
-
           return;
         }
 
@@ -506,20 +533,18 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "INVALID_SIGNAL_SENDER",
           });
-
           return;
         }
 
         if (
           !message.description ||
           typeof message.description.sdp !== "string" ||
-          message.description.sdp.length > 12_000
+          message.description.sdp.length > 12000
         ) {
           send(socket, {
             type: "error",
             code: "INVALID_DESCRIPTION",
           });
-
           return;
         }
 
@@ -537,7 +562,6 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "ROOM_NOT_FOUND",
           });
-
           return;
         }
 
@@ -546,20 +570,18 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "INVALID_SIGNAL_SENDER",
           });
-
           return;
         }
 
         if (
           !message.description ||
           typeof message.description.sdp !== "string" ||
-          message.description.sdp.length > 12_000
+          message.description.sdp.length > 12000
         ) {
           send(socket, {
             type: "error",
             code: "INVALID_DESCRIPTION",
           });
-
           return;
         }
 
@@ -577,7 +599,6 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "ROOM_NOT_FOUND",
           });
-
           return;
         }
 
@@ -590,7 +611,6 @@ export class SignalingHub extends DurableObject {
             type: "error",
             code: "INVALID_CANDIDATE",
           });
-
           return;
         }
 
@@ -613,17 +633,21 @@ export class SignalingHub extends DurableObject {
           type: "error",
           code: "UNKNOWN_MESSAGE",
         });
-
         break;
       }
     }
   }
 
   async webSocketClose(socket) {
+    log("WebSocket closed");
     await this.detachSocket(socket);
   }
 
-  async webSocketError(socket) {
+  async webSocketError(socket, error) {
+    log("WebSocket error", {
+      message: error?.message,
+    });
+
     await this.detachSocket(socket);
   }
 

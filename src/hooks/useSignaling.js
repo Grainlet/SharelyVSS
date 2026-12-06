@@ -26,9 +26,7 @@ export function useSignaling() {
       return Promise.reject(new Error(message));
     }
 
-    if (
-      socketRef.current?.readyState === WebSocket.OPEN
-    ) {
+    if (socketRef.current?.readyState === WebSocket.OPEN) {
       return Promise.resolve();
     }
 
@@ -40,7 +38,6 @@ export function useSignaling() {
       let settled = false;
 
       const socket = new WebSocket(SIGNAL_URL);
-
       socketRef.current = socket;
 
       socket.onopen = () => {
@@ -50,6 +47,7 @@ export function useSignaling() {
         setConnected(true);
         setError("");
 
+        console.info("[SharelyVSS] Signaling connected");
         resolve();
       };
 
@@ -60,6 +58,7 @@ export function useSignaling() {
           message = JSON.parse(event.data);
         } catch {
           setError("Received an invalid server message.");
+          console.error("[SharelyVSS] Invalid server message");
           return;
         }
 
@@ -68,31 +67,38 @@ export function useSignaling() {
         });
       };
 
-      socket.onerror = () => {
-        setError(
-          "Could not connect to the signaling server."
+      socket.onerror = (event) => {
+        console.error(
+          "[SharelyVSS] WebSocket error:",
+          event
         );
+
+        setError("Could not connect to the signaling server.");
 
         if (!settled) {
           settled = true;
           connectPromiseRef.current = null;
 
-          reject(
-            new Error("Signaling connection failed.")
-          );
+          reject(new Error("Signaling connection failed."));
         }
       };
 
-      socket.onclose = () => {
+      socket.onclose = (event) => {
+        console.warn("[SharelyVSS] WebSocket closed:", {
+          code: event.code,
+          reason: event.reason,
+          wasClean: event.wasClean,
+        });
+
         setConnected(false);
 
         if (!settled) {
           settled = true;
           connectPromiseRef.current = null;
 
-          reject(
-            new Error("Signaling connection closed.")
-          );
+          reject(new Error(
+            `Signaling connection closed (${event.code}): ${event.reason || "No reason provided"}`
+          ));
         }
 
         if (socketRef.current === socket) {
@@ -102,20 +108,14 @@ export function useSignaling() {
     });
 
     connectPromiseRef.current = promise;
-
     return promise;
   }, []);
 
   const send = useCallback((message) => {
     const socket = socketRef.current;
 
-    if (
-      !socket ||
-      socket.readyState !== WebSocket.OPEN
-    ) {
-      throw new Error(
-        "Signaling server is not connected."
-      );
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      throw new Error("Signaling server is not connected.");
     }
 
     socket.send(JSON.stringify(message));
@@ -135,11 +135,9 @@ export function useSignaling() {
     if (socket) {
       if (socket.readyState === WebSocket.OPEN) {
         try {
-          socket.send(
-            JSON.stringify({
-              type: "leave-room",
-            })
-          );
+          socket.send(JSON.stringify({
+            type: "leave-room",
+          }));
         } catch {
           // Socket may already be closing.
         }
