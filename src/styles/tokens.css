@@ -1,0 +1,68 @@
+:root {
+  color-scheme: light dark;
+
+  --font-display: 'Stack Sans Headline Variable', 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-ui: 'Instrument Sans Variable', 'Noto Sans JP Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-jp: 'Noto Sans JP Variable', 'Instrument Sans Variable', sans-serif;
+
+
+  --t-2xs: 0.6875rem;
+  --t-xs: 0.75rem;
+  --t-sm: 0.8125rem;
+  --t-base: 0.9375rem;
+  --t-md: 1.0625rem;
+  --t-lg: 1.375rem;
+  --t-xl: 2rem;
+  --t-code: clamp(2.125rem, 7.4vw, 3.5rem);
+  --t-display: clamp(2.75rem, 7.2vw, 5rem);
+
+
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4.5rem;
+
+  --r-1: 4px;
+  --r-2: 8px;
+
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --page: 1120px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* light */
+  --bg: #f2f1ec;
+  --surface: #f8f7f3;
+  --ink: #121211;
+  --ink-2: #55544d;
+  --ink-3: #85837a;
+  --line: #dcdad1;
+  --line-strong: #bfbcb1;
+  --accent: #17703f;
+  --accent-soft: #e3eee6;
+  --danger: #ad2a22;
+  --danger-soft: #f6e4e1;
+  --on-ink: #f2f1ec;
+  --focus: #121211;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f0f0e;
+    --surface: #161615;
+    --ink: #ecebe5;
+    --ink-2: #a8a69d;
+    --ink-3: #73716a;
+    --line: #272725;
+    --line-strong: #3b3b37;
+    --accent: #4cc38a;
+    --accent-soft: #14251c;
+    --danger: #ff8178;
+    --danger-soft: #2a1614;
+    --on-ink: #0f0f0e;
+    --focus: #ecebe5;
+  }
+}
