@@ -1,15 +1,17 @@
+
 import { WebSocketServer, WebSocket } from "ws";
-import { roomIds } from "./rooms.js";
+
 import {
+  roomIds,
   createRoom,
   getRoom,
   joinRoom,
-  deleteRoom,
   removeSocket,
   expireRooms,
 } from "./rooms.js";
 
 const PORT = Number(process.env.SIGNAL_PORT || 3001);
+
 const allowedOrigins = new Set(
   (
     process.env.ALLOWED_ORIGINS ||
@@ -22,17 +24,13 @@ const allowedOrigins = new Set(
 const wss = new WebSocketServer({
   port: PORT,
   maxPayload: 16 * 1024,
+
   verifyClient: ({ origin }, done) => {
     done(Boolean(origin && allowedOrigins.has(origin)), 403);
   },
 });
 
 const messageWindows = new WeakMap();
-function send(socket, payload) {
-  if (socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify(payload));
-  }
-}
 
 function isRateLimited(socket) {
   const now = Date.now();
@@ -51,8 +49,15 @@ function isRateLimited(socket) {
   return window.count > 60;
 }
 
+
+function send(socket, payload) {
+  if (socket.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify(payload));
+  }
+}
+
 function getRoomForSocket(socket) {
-  for (const roomId of activeRoomIds()) {
+  for (const roomId of roomIds()) {
     const room = getRoom(roomId);
 
     if (
@@ -66,11 +71,6 @@ function getRoomForSocket(socket) {
   return null;
 }
 
-function activeRoomIds() {
-  // Rooms are resolved through the room manager.
-  return roomIds();
-}
-
 function relayToPeer(socket, message) {
   const room = getRoomForSocket(socket);
 
@@ -79,6 +79,7 @@ function relayToPeer(socket, message) {
       type: "error",
       code: "NOT_IN_ROOM",
     });
+
     return;
   }
 
@@ -90,11 +91,13 @@ function relayToPeer(socket, message) {
       type: "error",
       code: "PEER_NOT_CONNECTED",
     });
+
     return;
   }
 
   send(peer, message);
 }
+
 
 wss.on("connection", (socket) => {
   socket.isAlive = true;
@@ -105,6 +108,7 @@ wss.on("connection", (socket) => {
   });
 
   socket.on("message", (raw) => {
+    // Rate limit
     if (isRateLimited(socket)) {
       send(socket, {
         type: "error",
@@ -115,6 +119,7 @@ wss.on("connection", (socket) => {
       return;
     }
 
+    // Parse JSON
     let message;
 
     try {
@@ -124,28 +129,40 @@ wss.on("connection", (socket) => {
         type: "error",
         code: "INVALID_JSON",
       });
+
       return;
     }
 
-    if (!message || typeof message.type !== "string") {
+    // Validate message
+    if (
+      !message ||
+      typeof message !== "object" ||
+      typeof message.type !== "string"
+    ) {
       send(socket, {
         type: "error",
         code: "INVALID_MESSAGE",
       });
+
       return;
     }
 
+
+
     switch (message.type) {
+
       case "create-room": {
         if (socket.roomId) {
           send(socket, {
             type: "error",
             code: "ALREADY_IN_ROOM",
           });
+
           return;
         }
 
         const room = createRoom(socket);
+
         socket.roomId = room.id;
 
         send(socket, {
@@ -157,12 +174,14 @@ wss.on("connection", (socket) => {
         break;
       }
 
+
       case "join-room": {
         if (socket.roomId) {
           send(socket, {
             type: "error",
             code: "ALREADY_IN_ROOM",
           });
+
           return;
         }
 
@@ -174,6 +193,7 @@ wss.on("connection", (socket) => {
             type: "error",
             code: "INVALID_ROOM_ID",
           });
+
           return;
         }
 
@@ -184,6 +204,7 @@ wss.on("connection", (socket) => {
             type: "error",
             code: result.error,
           });
+
           return;
         }
 
@@ -201,9 +222,8 @@ wss.on("connection", (socket) => {
         break;
       }
 
-      case "offer":
-      case "answer":
-      case "ice-candidate": {
+
+      case "public-key": {
         const room = getRoom(socket.roomId);
 
         if (!room) {
@@ -211,32 +231,50 @@ wss.on("connection", (socket) => {
             type: "error",
             code: "ROOM_NOT_FOUND",
           });
+
           return;
         }
 
         if (
-          (message.type === "offer" && socket !== room.sender) ||
-          (message.type === "answer" && socket !== room.receiver)
+          typeof message.publicKey !== "string" ||
+          message.publicKey.length > 256 ||
+          !/^[A-Za-z0-9_-]{87}$/.test(message.publicKey)
         ) {
+          send(socket, {
+            type: "error",
+            code: "INVALID_PUBLIC_KEY",
+          });
+
+          return;
+        }
+
+        relayToPeer(socket, message);
+
+        break;
+      }
+
+      case "offer": {
+        const room = getRoom(socket.roomId);
+
+        if (!room) {
+          send(socket, {
+            type: "error",
+            code: "ROOM_NOT_FOUND",
+          });
+
+          return;
+        }
+
+        if (socket !== room.sender) {
           send(socket, {
             type: "error",
             code: "INVALID_SIGNAL_SENDER",
           });
+
           return;
         }
 
-        if (message.type === "ice-candidate") {
-          if (
-            !message.candidate ||
-            typeof message.candidate !== "object"
-          ) {
-            send(socket, {
-              type: "error",
-              code: "INVALID_CANDIDATE",
-            });
-            return;
-          }
-        } else if (
+        if (
           !message.description ||
           typeof message.description.sdp !== "string" ||
           message.description.sdp.length > 12_000
@@ -245,24 +283,103 @@ wss.on("connection", (socket) => {
             type: "error",
             code: "INVALID_DESCRIPTION",
           });
+
           return;
         }
 
         relayToPeer(socket, message);
+
         break;
       }
+
+
+      case "answer": {
+        const room = getRoom(socket.roomId);
+
+        if (!room) {
+          send(socket, {
+            type: "error",
+            code: "ROOM_NOT_FOUND",
+          });
+
+          return;
+        }
+
+        if (socket !== room.receiver) {
+          send(socket, {
+            type: "error",
+            code: "INVALID_SIGNAL_SENDER",
+          });
+
+          return;
+        }
+
+        if (
+          !message.description ||
+          typeof message.description.sdp !== "string" ||
+          message.description.sdp.length > 12_000
+        ) {
+          send(socket, {
+            type: "error",
+            code: "INVALID_DESCRIPTION",
+          });
+
+          return;
+        }
+
+        relayToPeer(socket, message);
+
+        break;
+      }
+      case "ice-candidate": {
+        const room = getRoom(socket.roomId);
+
+        if (!room) {
+          send(socket, {
+            type: "error",
+            code: "ROOM_NOT_FOUND",
+          });
+
+          return;
+        }
+
+        if (
+          !message.candidate ||
+          typeof message.candidate !== "object"
+        ) {
+          send(socket, {
+            type: "error",
+            code: "INVALID_CANDIDATE",
+          });
+
+          return;
+        }
+
+        relayToPeer(socket, message);
+
+        break;
+      }
+
 
       case "leave-room": {
         removeSocket(socket);
         socket.roomId = null;
+
+        send(socket, {
+          type: "room-left",
+        });
+
         break;
       }
 
-      default:
+      default: {
         send(socket, {
           type: "error",
           code: "UNKNOWN_MESSAGE",
         });
+
+        break;
+      }
     }
   });
 
@@ -274,6 +391,7 @@ wss.on("connection", (socket) => {
     removeSocket(socket);
   });
 });
+
 
 const heartbeat = setInterval(() => {
   for (const socket of wss.clients) {
@@ -287,41 +405,16 @@ const heartbeat = setInterval(() => {
   }
 }, 30_000);
 
-const roomCleanup = setInterval(expireRooms, 10_000);
+const roomCleanup = setInterval(() => {
+  expireRooms();
+}, 10_000);
+
 
 wss.on("close", () => {
   clearInterval(heartbeat);
   clearInterval(roomCleanup);
 });
 
-console.log(`SharelyVSS signaling server running on port ${PORT}`);
-
-case "public-key": {
-  const room = getRoom(socket.roomId);
-
-  if (!room) {
-    send(socket, {
-      type: "error",
-      code: "ROOM_NOT_FOUND",
-    });
-    return;
-  }
-
-  if (
-    typeof message.publicKey !== "string" ||
-    message.publicKey.length > 256
-  ) {
-    send(socket, {
-      type: "error",
-      code: "INVALID_PUBLIC_KEY",
-    });
-    return;
-  }
-
-  if (!/^[A-Za-z0-9_-]{87}$/.test(message.publicKey)) {
-    send(socket, {
-      type: "error",
-      code: "INVALID_PUBLIC_KEY",
-    });
-    return;
-  }
+console.log(
+  `SharelyVSS signaling server running on port ${PORT}`
+);

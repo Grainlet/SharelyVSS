@@ -1,84 +1,98 @@
+.site-header,
 .header {
   position: sticky;
   top: 0;
-  z-index: 50;
+  z-index: 100;
 
-  width: min(var(--content-width), calc(100% - 96px));
-  height: 68px;
-  margin-inline: auto;
+  width: 100%;
+  min-height: 76px;
 
+  background: rgba(250, 250, 248, 0.82);
+  border-bottom: 1px solid rgba(230, 238, 249, 0.82);
+
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+
+.header-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
+
+  width: min(100% - 72px, var(--container-width));
+  min-height: 76px;
+  margin-inline: auto;
 }
 
-.header::before {
-  content: "";
-  position: absolute;
-  inset: 0 calc((100vw - 100%) / -2);
-  z-index: -1;
-
-  background: #f4f4f4ed;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-
-  border-bottom: 1px solid #282b290a;
-  pointer-events: none;
+.header:not(.site-header) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: max(36px, calc((100% - var(--container-width)) / 2));
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 11px;
 
   color: var(--text);
   font-family: var(--font-heading);
-  font-size: 23px;
-  font-weight: 600;
-  letter-spacing: -1.1px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+
+  transition: opacity 180ms ease;
+}
+
+.brand:hover {
+  opacity: 0.72;
 }
 
 .brand-mark {
-  width: 29px;
-  height: 29px;
-  flex-shrink: 0;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
 
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--accent);
-  color: white;
+  color: #0a0a09;
 
-  font-family: var(--font-ui);
-  font-size: 16px;
-  font-weight: 700;
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.brand-name {
+  font-size: 19px;
 }
 
 .header-right {
   display: flex;
   align-items: center;
-  gap: 24px;
-
-  font-family: var(--font-ui);
-  font-size: 13px;
+  gap: 30px;
 }
 
 .connection-label {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  color: var(--muted);
+  gap: 9px;
+
+  color: #686861;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .status-dot {
   width: 7px;
   height: 7px;
-  flex-shrink: 0;
+  flex: 0 0 7px;
 
   border-radius: 50%;
-  background: var(--accent);
+  background: #65a47d;
+  box-shadow: 0 0 0 3px rgba(101, 164, 125, 0.12);
 }
 
 .github-link {
@@ -87,30 +101,80 @@
   gap: 5px;
 
   color: var(--text);
-  transition: color 0.2s ease;
+  font-size: 13px;
+  font-weight: 600;
+
+  transition: color 180ms ease;
 }
 
 .github-link:hover {
-  color: var(--accent);
+  color: #bd7135;
+}
+
+.github-link svg {
+  transition: transform 180ms ease;
+}
+
+.github-link:hover svg {
+  transform: translate(2px, -2px);
 }
 
 @media (max-width: 600px) {
+  .site-header,
   .header {
-    width: calc(100% - 32px);
-    height: 60px;
+    min-height: 68px;
+  }
+
+  .header-inner {
+    width: calc(100% - 36px);
+    min-height: 68px;
+  }
+
+  .header:not(.site-header) {
+    padding-inline: 18px;
   }
 
   .brand {
-    font-size: 20px;
-    letter-spacing: -0.8px;
+    gap: 8px;
+    font-size: 17px;
+  }
+
+  .brand-mark {
+    width: 31px;
+    height: 31px;
+    border-radius: 9px;
+    font-size: 17px;
+  }
+
+  .brand-name {
+    font-size: 17px;
   }
 
   .header-right {
-    gap: 14px;
-    font-size: 12px;
+    gap: 15px;
   }
 
   .connection-label {
-    display: none;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .github-link {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .connection-label {
+    font-size: 0;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+  }
+
+  .header-right {
+    gap: 13px;
   }
 }
