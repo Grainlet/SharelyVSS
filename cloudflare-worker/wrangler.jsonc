@@ -21,9 +21,11 @@
     }
   ],
 
+
   "vars": {
-    "ALLOWED_ORIGINS": "https://sharelyvss.pages.dev,http://localhost:5173,http://127.0.0.1:5173"
-  },
+  "ALLOWED_ORIGINS": "https://sharelyvss.sciencegokul48.workers.dev,https://sharelyvss.pages.dev,http://localhost:5173,http://127.0.0.1:5173"
+},
+
 
   "observability": {
     "enabled": true
