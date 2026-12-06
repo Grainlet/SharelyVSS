@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ShieldCheck, Zap } from "lucide-react";
 import { useSignaling } from "./hooks/useSignaling";
