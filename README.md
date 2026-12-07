@@ -6,6 +6,7 @@ Peer-to-peer file sharing between two browsers. One person creates a room, the o
 
 ## How it works
 
+s
 ```
  Browser A (host)                Cloudflare Worker + Room DO              Browser B (guest)
       │  WS /ws/create  ───────────────►  creates room, returns code
