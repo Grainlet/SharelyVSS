@@ -32,22 +32,22 @@ function Row({ t, onCancel, onRemove }) {
   const ext = fileExtension(t.name);
 
   return (
-    <li className="row row--enter">
-      <span className="row__icon" aria-hidden="true">
-        <Icon size={16} strokeWidth={2} />
+    <li className="item item--enter">
+      <span className="item__icon" aria-hidden="true">
+        <Icon size={18} strokeWidth={2} />
       </span>
-      <div className="row__body">
-        <p className="row__name" title={t.name}>
+      <div className="item__body">
+        <p className="item__name" title={t.name}>
           {t.name}
         </p>
-        <p className="row__meta">
+        <p className="item__meta">
           <span className={tone}>{label}</span>
           {ext ? <span>{ext}</span> : null}
           <span>{formatBytes(t.size)}</span>
           {t.status === 'active' && t.speed > 0 ? <span>{formatSpeed(t.speed)}</span> : null}
         </p>
       </div>
-      <div className="row__actions">
+      <div className="item__actions">
         {t.direction === 'in' && t.status === 'complete' && t.url ? (
           <a className="btn btn--primary btn--sm" href={t.url} download={t.name}>
             <Download size={14} strokeWidth={2} aria-hidden="true" />
@@ -66,7 +66,7 @@ function Row({ t, onCancel, onRemove }) {
       </div>
       {t.status !== 'cancelled' || t.transferred > 0 ? (
         <div
-          className={`row__bar bar bar--${t.status}`}
+          className={`item__bar bar bar--${t.status}`}
           role="progressbar"
           aria-label={`${t.name} progress`}
           aria-valuemin={0}
@@ -85,11 +85,11 @@ export default function TransferList({ transfers, onCancel, onRemove, onClearFin
   const anyFinished = transfers.some((t) => TERMINAL.has(t.status));
 
   return (
-    <section aria-labelledby="transfers-heading">
-      <div className="section__head">
-        <h2 className="section__title" id="transfers-heading">
+    <section className="panel" aria-labelledby="transfers-heading">
+      <div className="panel__head">
+        <h2 className="panel__title" id="transfers-heading">
           Transfers
-          {transfers.length ? <span className="section__count">{transfers.length}</span> : null}
+          {transfers.length ? <span className="panel__count">{transfers.length}</span> : null}
         </h2>
         {anyFinished ? (
           <Button variant="quiet" size="sm" onClick={onClearFinished}>
@@ -99,7 +99,7 @@ export default function TransferList({ transfers, onCancel, onRemove, onClearFin
       </div>
 
       {ordered.length ? (
-        <ul className="rows">
+        <ul className="items">
           {ordered.map((t) => (
             <Row key={t.id} t={t} onCancel={onCancel} onRemove={onRemove} />
           ))}
@@ -107,7 +107,7 @@ export default function TransferList({ transfers, onCancel, onRemove, onClearFin
       ) : (
         <div className="empty">
           <strong>Nothing yet</strong>
-          Files you send, and files that arrive from the other person, show up here.
+          <span>Files you send, and files that arrive, show up here.</span>
         </div>
       )}
     </section>

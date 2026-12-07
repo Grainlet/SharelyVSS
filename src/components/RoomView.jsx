@@ -17,42 +17,42 @@ export default function RoomView({ state, session }) {
   return (
     <div className="app">
       <Header>
+        <StatusIndicator phase={phase} />
         <Button variant="secondary" size="sm" onClick={leave}>
           {phase === 'waiting' ? 'Cancel room' : ended ? 'Back to start' : 'Leave room'}
         </Button>
       </Header>
 
       <main className="main">
-        <div className="container room">
+        <div className="stage">
           {phase === 'waiting' ? <WaitingPanel roomId={roomId} expiresAt={expiresAt} notice={notice} /> : null}
 
           {phase === 'connecting' ? (
-            <section className="connecting" aria-live="polite">
-              <StatusIndicator phase="connecting" />
-              <p className="code">{displayCode(roomId)}</p>
-              <h1 className="section__title">Setting up a direct connection</h1>
-              <p className="hint">This usually takes a few seconds.</p>
+            <section className="center" aria-live="polite">
+              <div className="panel">
+                <div className="tile tile--status">
+                  <span className="spinner" aria-hidden="true" />
+                  <h1>Setting up a direct connection</h1>
+                  <p>This usually takes a few seconds.</p>
+                  <p className="tile__meta">{displayCode(roomId)}</p>
+                </div>
+              </div>
             </section>
           ) : null}
 
           {live || ended ? (
             <>
               {live ? (
-                <div className="strip">
-                  <div className="strip__left">
-                    <StatusIndicator phase={phase} />
-                    {phase === 'connected' && route ? (
-                      <span className="strip__route">
-                        {route === 'relay' ? 'Relayed through a TURN server' : 'Direct connection'}
-                      </span>
-                    ) : null}
-                  </div>
-                  <span className="strip__code">{displayCode(roomId)}</span>
+                <div className="roombar">
+                  <span className="pill">Room {displayCode(roomId)}</span>
+                  {phase === 'connected' && route ? (
+                    <span className="pill">{route === 'relay' ? 'Relayed through TURN' : 'Direct connection'}</span>
+                  ) : null}
                 </div>
               ) : null}
 
-              <div className={`workspace ${ended ? 'workspace--ended' : ''}`}>
-                {notice ? (
+              {notice ? (
+                <div className={ended ? 'center' : 'workspace__notice'}>
                   <Notice tone={notice.tone} title={notice.title} message={notice.message}>
                     {ended ? (
                       <Button size="sm" variant="primary" onClick={() => session.leave()}>
@@ -60,8 +60,10 @@ export default function RoomView({ state, session }) {
                       </Button>
                     ) : null}
                   </Notice>
-                ) : null}
+                </div>
+              ) : null}
 
+              <div className={`workspace ${ended ? 'workspace--ended' : ''}`}>
                 {live ? (
                   <SendPanel
                     enabled={phase === 'connected'}

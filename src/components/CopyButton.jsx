@@ -20,7 +20,7 @@ export default function CopyButton({ text, label, copiedLabel = 'Copied', varian
   return (
     <>
       <Button variant={variant} size={size} className={className} onClick={onClick}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+        <span className="btn__inline">
           <Icon size={15} strokeWidth={2} aria-hidden="true" />
           {state === 'copied' ? copiedLabel : state === 'failed' ? 'Copy failed' : label}
         </span>

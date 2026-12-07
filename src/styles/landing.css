@@ -292,7 +292,6 @@ html:has(.lp) {
   color: var(--ink-2);
 }
 
-/* Comparison table */
 
 .lp-table-wrap {
   max-width: 44rem;

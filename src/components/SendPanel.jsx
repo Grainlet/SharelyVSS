@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Upload, X } from 'lucide-react';
 import { Button } from './Layout.jsx';
 import { fileExtension, formatBytes } from '../lib/format.js';
 
+// Collect files from a drop synchronously, skipping directories.
 function filesFromDrop(dataTransfer) {
   const files = [];
   let skippedFolders = 0;
@@ -43,13 +44,13 @@ export default function SendPanel({ enabled, staged, stageNote, onStage, onUnsta
   function onPick(e) {
     const files = Array.from(e.target.files || []);
     if (files.length) onStage(files);
-    e.target.value = ''; 
+    e.target.value = ''; // allow choosing the same file again
   }
 
   return (
-    <section aria-labelledby="send-heading">
-      <div className="section__head">
-        <h2 className="section__title" id="send-heading">
+    <section className="panel" aria-labelledby="send-heading">
+      <div className="panel__head">
+        <h2 className="panel__title" id="send-heading">
           Send
         </h2>
       </div>
@@ -69,33 +70,35 @@ export default function SendPanel({ enabled, staged, stageNote, onStage, onUnsta
         onDrop={onDrop}
       >
         <input ref={inputRef} type="file" multiple hidden onChange={onPick} tabIndex={-1} />
+        <span className="drop__icon" aria-hidden="true">
+          <Upload size={20} strokeWidth={1.8} />
+        </span>
         <p className="drop__title">{over ? 'Release to add files' : 'Drop files here'}</p>
-        <p className="drop__hint">Any file type and size. They go straight to the other person.</p>
-        <div className="drop__actions">
-          <Button variant="secondary" disabled={!enabled} onClick={() => inputRef.current?.click()}>
-            Choose files
-          </Button>
-        </div>
+        <p className="drop__hint">They go straight to the other person.</p>
+        <Button variant="secondary" size="sm" disabled={!enabled} onClick={() => inputRef.current?.click()}>
+          Choose files
+        </Button>
       </div>
 
-      {stageNote ? <p className="staged__note">{stageNote}</p> : null}
+      {stageNote ? <p className="panel__note">{stageNote}</p> : null}
 
       {staged.length ? (
-        <div className="staged">
-          <ul className="rows" aria-label="Files ready to send">
+        <>
+          <ul className="items" aria-label="Files ready to send">
             {staged.map((f) => (
-              <li className="row" key={f.id}>
-                <span className="row__icon" aria-hidden="true" />
-                <div className="row__body">
-                  <p className="row__name" title={f.name}>
+              <li className="item" key={f.id}>
+                <span className="item__icon item__icon--ext" aria-hidden="true">
+                  {fileExtension(f.name) || 'FILE'}
+                </span>
+                <div className="item__body">
+                  <p className="item__name" title={f.name}>
                     {f.name}
                   </p>
-                  <p className="row__meta">
-                    {fileExtension(f.name) ? <span>{fileExtension(f.name)}</span> : null}
+                  <p className="item__meta">
                     <span>{formatBytes(f.size)}</span>
                   </p>
                 </div>
-                <div className="row__actions">
+                <div className="item__actions">
                   <button type="button" className="icon-btn" onClick={() => onUnstage(f.id)} aria-label={`Remove ${f.name}`}>
                     <X size={16} strokeWidth={2} aria-hidden="true" />
                   </button>
@@ -103,10 +106,10 @@ export default function SendPanel({ enabled, staged, stageNote, onStage, onUnsta
               </li>
             ))}
           </ul>
-          <Button className="staged__send" variant="primary" block disabled={!enabled} onClick={onSend}>
+          <Button className="panel__send" variant="primary" block disabled={!enabled} onClick={onSend}>
             {`Send ${staged.length === 1 ? '1 file' : `${staged.length} files`} · ${formatBytes(totalBytes)}`}
           </Button>
-        </div>
+        </>
       ) : null}
     </section>
   );
