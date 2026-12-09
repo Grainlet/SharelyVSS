@@ -5,7 +5,7 @@ SharelyVSS is a browser-based file sharing tool. One person creates a room, the 
 
 <div align="center">
   <h1>SharelyVSS</h1>
-  <img src="https://i.ibb.co/Fb334Ysq/image.png" alt="SharelyVSS" width="220" />
+  <img src="https://i.ibb.co/tThcfTj8/Sharely-VSS.png" alt="SharelyVSS" width="220" />
   <p>Connect. Share. Done.</p>
   <img src="https://img.shields.io/badge/Star%20The-Project!-blue?style=plastic" alt="Star The">
 
