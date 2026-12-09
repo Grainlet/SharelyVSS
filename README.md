@@ -127,21 +127,21 @@ Open the printed address, usually `http://localhost:8787`, in two browser window
 <table>
   <tr>
     <td width="50%">
-      <img src="https://i.ibb.co/NgNF3gxb/Capture.png" alt="SharelyVSS Home" width="100%">
+      <img src="https://i.ibb.co/v4BBy18P/Home.png" alt="SharelyVSS Home" width="100%">
       <p align="center">Home Page</p>
     </td>
     <td width="50%">
-      <img src="https://i.ibb.co/GQ3DhS1J/Capture.png" alt="SharelyVSS Features" width="100%">
+      <img src="https://i.ibb.co/s9TkDhX9/features.png" alt="SharelyVSS Features" width="100%">
       <p align="center">Features</p>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="https://i.ibb.co/tMcHrBzN/Capture.png" alt="SharelyVSS Room" width="100%">
+      <img src="https://i.ibb.co/rRRtNP0Q/ROOM.png" alt="SharelyVSS Room" width="100%">
       <p align="center">Room</p>
     </td>
     <td width="50%">
-      <img src="https://i.ibb.co/4wmdHgxd/Capture.png" alt="SharelyVSS Transfers" width="100%">
+      <img src="https://i.ibb.co/0yKSHHYt/Transfer-completed.png" alt="SharelyVSS Transfers" width="100%">
       <p align="center">Transfers</p>
     </td>
   </tr>
