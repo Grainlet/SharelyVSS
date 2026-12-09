@@ -1,7 +1,7 @@
 
-# Project Title
+# SharelyVSS
 
-A brief description of what this project does and who it's for
+SharelyVSS is a browser-based file sharing tool. One person creates a room, the other joins it with a code or a link, and the files go straight from one browser to the other. Nothing gets uploaded anywhere.
 
 <div align="center">
   <h1>SharelyVSS</h1>
@@ -13,7 +13,6 @@ A brief description of what this project does and who it's for
 
 ---
 
-SharelyVSS is a browser-based file sharing tool. One person creates a room, the other joins it with a code or a link, and the files go straight from one browser to the other. Nothing gets uploaded anywhere.
 
 ## The idea
 
