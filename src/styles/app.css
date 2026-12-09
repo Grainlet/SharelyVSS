@@ -17,7 +17,6 @@
   padding-block: clamp(2rem, 6vw, 4rem) clamp(3rem, 8vw, 5rem);
 }
 
-/* ───────── Floating header ───────── */
 
 .nav {
   position: sticky;
@@ -60,7 +59,6 @@
   display: block;
 }
 
-/* ───────── Footer ───────── */
 
 .foot {
   width: min(60rem, calc(100% - 2rem));
@@ -91,7 +89,6 @@
   background: var(--surface);
 }
 
-/* ───────── Buttons ───────── */
 
 .btn {
   --h: 2.5rem;
@@ -221,7 +218,6 @@
   }
 }
 
-/* ───────── Fields ───────── */
 
 .field {
   width: 100%;
@@ -264,7 +260,6 @@
   letter-spacing: 0.14em;
 }
 
-/* ───────── Notice ───────── */
 
 .notice {
   display: grid;
@@ -295,7 +290,6 @@
   flex-wrap: wrap;
 }
 
-/* ───────── Status chip & pills ───────── */
 
 .status {
   display: inline-flex;
@@ -367,7 +361,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ───────── Panels & tiles ───────── */
 
 .panel {
   display: grid;
@@ -438,7 +431,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ───────── Centered screens (waiting / connecting / ended) ───────── */
 
 .center {
   width: 100%;
@@ -544,7 +536,7 @@
   font-weight: 600;
 }
 
-/* ───────── Workspace (connected) ───────── */
+
 
 .workspace {
   display: grid;
@@ -567,7 +559,6 @@
   margin-top: 1.25rem;
 }
 
-/* Drop area */
 
 .drop {
   display: flex;
@@ -611,7 +602,7 @@
   font-size: var(--t-sm);
 }
 
-/* ───────── File items ───────── */
+
 
 .items {
   display: grid;
@@ -743,7 +734,6 @@
   font-weight: 600;
 }
 
-/* ───────── Responsive ───────── */
 
 @media (max-width: 860px) {
   .workspace {

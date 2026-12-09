@@ -3,7 +3,6 @@ import { Upload, X } from 'lucide-react';
 import { Button } from './Layout.jsx';
 import { fileExtension, formatBytes } from '../lib/format.js';
 
-// Collect files from a drop synchronously, skipping directories.
 function filesFromDrop(dataTransfer) {
   const files = [];
   let skippedFolders = 0;
@@ -44,7 +43,7 @@ export default function SendPanel({ enabled, staged, stageNote, onStage, onUnsta
   function onPick(e) {
     const files = Array.from(e.target.files || []);
     if (files.length) onStage(files);
-    e.target.value = ''; // allow choosing the same file again
+    e.target.value = ''; 
   }
 
   return (

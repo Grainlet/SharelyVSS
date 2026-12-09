@@ -29,7 +29,6 @@ html:has(.lp) {
   scroll-margin-top: 6rem;
 }
 
-/* ───────── Floating header ───────── */
 
 .lp-nav {
   position: sticky;
@@ -103,7 +102,6 @@ html:has(.lp) {
   color: #fff;
 }
 
-/* ───────── Hero ───────── */
 
 .lp-hero {
   width: min(44rem, calc(100% - 2rem));
@@ -214,7 +212,6 @@ html:has(.lp) {
   border-radius: 14px;
 }
 
-/* ───────── Sections ───────── */
 
 .lp-section {
   width: min(60rem, calc(100% - 2rem));
@@ -339,7 +336,6 @@ html:has(.lp) {
   color: var(--ink-2);
 }
 
-/* Closing call to action */
 
 .lp-cta {
   width: min(60rem, calc(100% - 2rem));
@@ -372,7 +368,6 @@ html:has(.lp) {
   background: #ececef;
 }
 
-/* ───────── Footer ───────── */
 
 .lp-footer {
   width: min(60rem, calc(100% - 2rem));
@@ -435,7 +430,6 @@ html:has(.lp) {
   color: var(--ink-3);
 }
 
-/* ───────── Responsive ───────── */
 
 @media (max-width: 860px) {
   .lp-grid {

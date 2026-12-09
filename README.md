@@ -1,94 +1,158 @@
-# SharelyVSS
 
-Peer-to-peer file sharing between two browsers. One person creates a room, the other joins with a code or link, and files travel directly between them over a WebRTC data channel. A small Cloudflare Worker only helps the two browsers find each other. It never sees a file.
+# Project Title
 
-**Connect. Share. Done.**
+A brief description of what this project does and who it's for
 
-**INSPIRED FROM TOFFEESHARE!**
+<div align="center">
+  <h1>SharelyVSS</h1>
+  <img src="https://i.ibb.co/Fb334Ysq/image.png" alt="SharelyVSS" width="220" />
+  <p>Connect. Share. Done.</p>
+  <img src="https://img.shields.io/badge/Star%20The-Project!-blue?style=plastic" alt="Star The">
 
-## How it works
+</div>
 
-```
- Browser A (host)                Cloudflare Worker + Room DO              Browser B (guest)
-      │  WS /ws/create  ───────────────►  creates room, returns code
-      │                                         ◄─────────────  WS /ws/join/CODE
-      │  ◄── peer-joined                         joined ──►
-      │  SDP offer ──────────────────── relay ───────────────►
-      │  ◄──────────────────────────── relay ──── SDP answer
-      │  ICE candidates ◄──────────────relay──────────────► ICE candidates
-      │
-      └══════════════ RTCDataChannel (DTLS-encrypted, direct) ══════════════┘
-                              files flow here only
-```
+---
 
-- **Signaling** is a Worker (`worker/index.js`) plus one Durable Object per room (`worker/room.js`). It relays only SDP offers/answers and ICE candidates.
-- **Rooms** hold at most two sockets. Room codes are 10 characters from a 31-letter unambiguous alphabet (~49 bits), generated with `crypto.getRandomValues` and rejection sampling.
-- **Expiry**: a room waiting for a guest expires after 5 minutes (`WAITING_TIMEOUT_SECONDS`). Once someone joins, signaling stays available for up to 2 hours (`SESSION_TIMEOUT_SECONDS`). Ended rooms leave a short tombstone so late joiners see "expired", then storage is wiped.
-- **Transfers** are chunked (64 KiB) and read from disk with `File.slice()`. The sender pauses on `bufferedAmount` backpressure, so memory stays flat. Sender progress is bytes handed to the channel minus bytes still buffered, and a transfer is marked *Sent* only after the receiver confirms it assembled a file of the right size. The receiver folds chunks into Blobs every 16 MB so very large files don't sit in the JS heap.
-- **Not implemented, deliberately**: resuming an interrupted transfer. If the connection drops, unfinished transfers are marked failed.
+SharelyVSS is a browser-based file sharing tool. One person creates a room, the other joins it with a code or a link, and the files go straight from one browser to the other. Nothing gets uploaded anywhere.
 
-## Project layout
+## The idea
 
-```
-worker/
-  index.js          Worker entry: routing, origin check, room id generation
-  room.js           Room Durable Object: pairing, validation, rate limit, expiry
-src/
-  lib/
-    signaling.js    WebSocket client for the Worker
-    peer.js         RTCPeerConnection: offer/answer, ICE, reconnect/ICE restart
-    transfer.js     Chunked file protocol with backpressure
-    session.js      Orchestrates all of the above; the single source of UI state
-  hooks/useRoomSession.js
-  components/       Landing, RoomView, WaitingPanel, SendPanel, TransferList, ...
-  styles/           tokens.css, base.css, app.css
-```
+I wanted a simple way to send a file to someone without signing up for anything or waiting on an upload. Most of the time it means emailing yourself, putting it on a cloud drive, or installing an app on both ends. SharelyVSS puts that in one tab. You make a room, send the code, and drop your files in.
 
-## Run locally
+The goal was to keep it as plain as possible. Two people, one room, a direct connection, and a queue that shows what is being sent.
+
+## Problems and struggles
+
+My  biggest challenge was WebRTC. A direct connection depends on the network and some networks just wont allow one. Strict firewalls and some mobile carriers need a TURN relay, so I added support for one and made the app say so when a connection fails instead of pretending it worked
+
+Large files were the next problem. Loading a whole file into memory crashes the tab, so files are sent in small chunks and the sender slows down when the data channel gets full, Getting the progrress bar to show what was actually received and not just what was queued took a few tries. Deploying SharelyVSS to Cloudflare Workers took a few tries as it took lot of time to figure out wrangler and origin endpoints.
+
+The signaling side had its own issues. Rooms have to expire, only two people can be in one, and the host and guest leaving at slightly different moments caused a bug where the host got stuck on a dead screen. There were also some Cloudflare Worker and Durable Object issues
+
+## Tech stack
+
+React — building the user interface and components
+
+Vite — development environment and production builds
+
+JavaScript — application logic and file transfer
+
+Lucide React — interface icons
+
+WebRTC — direct connection between the two browsers
+
+RTCDataChannel — sending the file data
+
+WebSocket — signaling while the two browsers find each other
+
+Cloudflare Workers — the signaling service and hosting
+
+Durable Objects — one per room, handles joining and expiry
+
+File API — reading files from the user's device
+
+Blob API — putting received files back together for download
+
+Canva - Logo
+
+## AI - DISCLOSURE
+No AI was used.
+
+## Credits
+* Special thanks to Traversy Media's WebRTC course (4+ Hours) available on Youtube
+
+* Website Design and Layout were inspired from (https://minimal.gallery/) and (https://www.awwwards.com/websites)
+
+## What it does
+
+- **Create a room** — get a private code and a link to share with one other person
+- **Join by code or link** — paste the code or open the link and you are in
+- **Direct connection** — files go from browser to browser and are encrypted in transit by WebRTC
+- **Drag and drop** — add one or many files and remove any before sending
+- **Large files** — sent in chunks so big files do not fill up your memory
+- **Transfer queue** — live progress for every file, with cancel on each one
+- **Download** — the receiver downloads each file once it has fully arrived
+- **Room expiry** — a room nobody joins closes after 5 minutes
+- **Local processing** — files stay in the browser and are never stored on a server
+
+## Using SharelyVSS
+
+1. Open SharelyVSS and press Create room
+2. Send the code or the link to the other person
+3. Once they join and it says Connected, drop in the files you want to send
+4. Watch the progress in the transfers list
+5. The other person downloads the files as they finish
+
+A direct connection depends on both networks. Try a different network if it failss
+
+## Local development
+
+### Requirements
+
+- Node.js 20+
+- npm
+- A free Cloudflare account, only if you want to deploy it
+
+### Setup
+
+Clone the repository and install its dependencies:
 
 ```bash
+git clone https://github.com/Grainlet/SharelyVSS.git
+cd SharelyVSS
 npm install
-npm run build
-npm run dev:worker        # Worker + built frontend at http://localhost:8787
 ```
 
-For frontend hot reload, run `npm run dev:worker` in one terminal and `npm run dev` in another, then open http://localhost:5173 (Vite proxies `/ws` to the Worker; `.dev.vars` allows that origin).
-
-To test with two participants, open the app in two different browser windows (or one normal and one private window).
-
-## Deploy (free tier)
-
-One command deploys the frontend and signaling together on Cloudflare Workers, which has a free plan that includes SQLite-backed Durable Objects:
+Build the frontend and start the local signaling worker:
 
 ```bash
-npx wrangler login
-npm run deploy
+npm run build
+npm run dev:worker
 ```
 
-The Worker serves the built `dist/` folder as static assets and handles `/ws/*` itself, so everything is same-origin and no CORS or extra hosting is needed. If you host the frontend elsewhere, set `VITE_SIGNALING_URL` at build time and add that origin to `ALLOWED_ORIGINS` in `wrangler.toml`.
+Open the printed address, usually `http://localhost:8787`, in two browser windows to try it out.
 
-## Connectivity and TURN
+### Available scripts
 
-WebRTC connects directly when it can. By default the app uses public STUN servers, which is enough for most home and office networks. Some networks (symmetric NAT, strict corporate or school firewalls, some mobile carriers) cannot form a direct path, and for those a TURN relay is required. Without one, the app shows "Couldn't connect directly" rather than pretending.
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Vite development server. |
+| `npm run dev:worker` | Run the signaling worker locally. |
+| `npm run build` | Create the production build in `dist/`. |
+| `npm run preview` | Preview the production build locally. |
+| `npm run deploy` | Build and deploy to Cloudflare Workers. |
 
-To add TURN, set these at build time (see `.env.example`):
-
-```
-VITE_TURN_URLS=turn:turn.example.com:3478,turns:turn.example.com:5349
-VITE_TURN_USERNAME=...
-VITE_TURN_CREDENTIAL=...
-```
-
-Note that these values are shipped to every visitor's browser, so use a relay account with limits, or generate short-lived credentials. The UI states when a transfer is going through a relay.
-
-## Security notes
-
-- File contents never touch the Worker, and nothing is stored server-side beyond room metadata.
-- Transport encryption is WebRTC's built-in DTLS. There is no additional application-layer encryption, and none is claimed.
-- The Worker rejects WebSocket handshakes from origins other than its own and `ALLOWED_ORIGINS`, caps messages at 16 KB, rebuilds every relayed message from whitelisted fields, and applies a per-socket token bucket.
-- Whoever has the room code while it is open can join it, so share it only with the person you intend. A third person is refused once two are present.
-- Not included: per-IP rate limiting of room creation. On Cloudflare you can add this with a [Rate Limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/) in front of `/ws/create`.
-- Received files are held in browser memory/blob storage until downloaded or removed, so extremely large files depend on the receiving device's capacity.
-- Folders cannot be sent directly; zip them first.
+---
 
 
+<table>
+  <tr>
+    <td width="50%">
+      <img src="https://i.ibb.co/NgNF3gxb/Capture.png" alt="SharelyVSS Home" width="100%">
+      <p align="center">Home Page</p>
+    </td>
+    <td width="50%">
+      <img src="https://i.ibb.co/GQ3DhS1J/Capture.png" alt="SharelyVSS Features" width="100%">
+      <p align="center">Features</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="https://i.ibb.co/tMcHrBzN/Capture.png" alt="SharelyVSS Room" width="100%">
+      <p align="center">Room</p>
+    </td>
+    <td width="50%">
+      <img src="https://i.ibb.co/4wmdHgxd/Capture.png" alt="SharelyVSS Transfers" width="100%">
+      <p align="center">Transfers</p>
+    </td>
+  </tr>
+</table>
+
+
+---
+
+<div align="center">
+  Made by <a href="https://github.com/Grainlet">Gokul :)</a>
+  <br />
+  <a href="https://github.com/Grainlet/SharelyVSS">GitHub repository</a>
+</div>

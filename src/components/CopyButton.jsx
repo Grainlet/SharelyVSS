@@ -4,7 +4,7 @@ import { Button } from './Layout.jsx';
 import { copyText } from '../lib/format.js';
 
 export default function CopyButton({ text, label, copiedLabel = 'Copied', variant = 'secondary', size, className }) {
-  const [state, setState] = useState('idle'); // idle | copied | failed
+  const [state, setState] = useState('idle'); 
   const timer = useRef(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);

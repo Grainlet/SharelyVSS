@@ -29,7 +29,6 @@ function invitedCode() {
   return raw ? normalizeCode(raw) : '';
 }
 
-// Accepts a bare code, a hyphenated code, or a pasted invite link.
 function extractCode(value) {
   const fromLink = String(value).match(/[?&]room=([A-Za-z0-9-]+)/);
   return normalizeCode(fromLink ? fromLink[1] : value);
