@@ -6,8 +6,7 @@ export function useRoomSession() {
   if (!ref.current) ref.current = new RoomSession();
   const session = ref.current;
   const state = useSyncExternalStore(session.subscribe, session.getSnapshot);
-
-  useEffect(() => {
+   useEffect(() => {
     const handler = (e) => {
       if (session.hasActiveTransfers()) {
         e.preventDefault();
@@ -19,6 +18,5 @@ export function useRoomSession() {
   }, [session]);
 
   useEffect(() => () => session.leave(), [session]);
-
   return { state, session };
 }

@@ -54,7 +54,7 @@ Blob API — putting received files back together for download
 Canva - Logo
 
 ## AI - DISCLOSURE
-No AI was used.
+AI was used to debug some critical errors that i could not find a solution for online ( AI usage was less than 1 hour)
 
 ## Credits
 * Special thanks to Traversy Media's WebRTC course (4+ Hours) available on Youtube
