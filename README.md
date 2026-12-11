@@ -8,7 +8,7 @@ SharelyVSS is a browser-based file sharing tool. One person creates a room, the 
   <p>Connect. Share. Done.</p>
   <img src="https://img.shields.io/badge/Star%20The-Project!-blue?style=plastic" alt="Star The">
   <img src="https://img.shields.io/badge/Built%20By-Gokul%20%3A)-important?style=plastic" alt="Built By">
-  [Try It Out Now!](https://sharelyvss.sciencegokul48.workers.dev)
+  [Try It Out Now](https://sharelyvss.sciencegokul48.workers.dev)
 
 </div>
 
