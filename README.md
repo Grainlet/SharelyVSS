@@ -112,16 +112,6 @@ npm run dev:worker
 
 Open the printed address, usually `http://localhost:8787`, in two browser windows to try it out.
 
-### Available scripts
-
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start the Vite development server. |
-| `npm run dev:worker` | Run the signaling worker locally. |
-| `npm run build` | Create the production build in `dist/`. |
-| `npm run preview` | Preview the production build locally. |
-| `npm run deploy` | Build and deploy to Cloudflare Workers. |
-
 ---
 
 
